@@ -30,6 +30,16 @@ void main() {
 
   Widget wrap() => const MaterialApp(home: UndertoneScreen());
 
+  // Stubs the photo picker for one source. Passing null simulates the user
+  // cancelling the picker.
+  void stubPick(PhotoSource source, PickedPhoto? result) {
+    when(() => picker.pick(
+          source,
+          maxWidth: any(named: 'maxWidth'),
+          imageQuality: any(named: 'imageQuality'),
+        )).thenAnswer((_) async => result);
+  }
+
   Future<void> pumpScreen(WidgetTester tester) async {
     useTallScreen(tester);
     await tester.pumpWidget(wrap());
@@ -46,11 +56,23 @@ void main() {
   ElevatedButton analyzeButton(WidgetTester tester) => tester.widget<ElevatedButton>(
       find.widgetWithText(ElevatedButton, 'Analyze Undertone'));
 
+  setUpAll(() {
+    registerFallbackValue(PhotoSource.gallery);
+  });
+
   setUp(() {
     repo = MockProfileRepository();
     picker = MockPhotoPicker();
     ProfileRepository.instance = repo;
     PhotoPicker.instance = picker;
+
+    // Default: any unstubbed pick() call behaves like the user cancelled.
+    // Individual tests override this with their own stubs.
+    when(() => picker.pick(
+          any(),
+          maxWidth: any(named: 'maxWidth'),
+          imageQuality: any(named: 'imageQuality'),
+        )).thenAnswer((_) async => null);
   });
 
   testWidgets('disables the analyze button before a photo is selected',
@@ -63,7 +85,7 @@ void main() {
 
   testWidgets('shows a preview and enables analyze after picking from gallery',
       (tester) async {
-    when(() => picker.pick(PhotoSource.gallery)).thenAnswer((_) async => photo);
+    stubPick(PhotoSource.gallery, photo);
     await pumpScreen(tester);
 
     await pickFromGallery(tester, find.text('Tap to select a photo'));
@@ -75,7 +97,7 @@ void main() {
 
   testWidgets('requests the camera when "Take a photo" is chosen',
       (tester) async {
-    when(() => picker.pick(PhotoSource.camera)).thenAnswer((_) async => null);
+    stubPick(PhotoSource.camera, null);
     await pumpScreen(tester);
 
     await tester.tap(find.text('Tap to select a photo'));
@@ -83,12 +105,16 @@ void main() {
     await tester.tap(find.text('Take a photo'));
     await tester.pumpAndSettle();
 
-    verify(() => picker.pick(PhotoSource.camera)).called(1);
+    verify(() => picker.pick(
+          PhotoSource.camera,
+          maxWidth: any(named: 'maxWidth'),
+          imageQuality: any(named: 'imageQuality'),
+        )).called(1);
   });
 
   testWidgets('keeps the placeholder when the user cancels the picker',
       (tester) async {
-    when(() => picker.pick(PhotoSource.gallery)).thenAnswer((_) async => null);
+    stubPick(PhotoSource.gallery, null);
     await pumpScreen(tester);
 
     await pickFromGallery(tester, find.text('Tap to select a photo'));
@@ -97,8 +123,22 @@ void main() {
     expect(analyzeButton(tester).onPressed, isNull);
   });
 
+  testWidgets('limits the picked photo to 1024px width and 80 quality',
+      (tester) async {
+    stubPick(PhotoSource.gallery, photo);
+    await pumpScreen(tester);
+
+    await pickFromGallery(tester, find.text('Tap to select a photo'));
+
+    verify(() => picker.pick(
+          PhotoSource.gallery,
+          maxWidth: 1024,
+          imageQuality: 80,
+        )).called(1);
+  });
+
   testWidgets('sends the encoded photo and shows the result', (tester) async {
-    when(() => picker.pick(PhotoSource.gallery)).thenAnswer((_) async => photo);
+    stubPick(PhotoSource.gallery, photo);
     when(() => repo.analyzeUndertone(
           imageBase64: base64Encode(photo.bytes),
           mimeType: 'image/png',
@@ -119,7 +159,7 @@ void main() {
   });
 
   testWidgets('shows an error message when the analysis fails', (tester) async {
-    when(() => picker.pick(PhotoSource.gallery)).thenAnswer((_) async => photo);
+    stubPick(PhotoSource.gallery, photo);
     when(() => repo.analyzeUndertone(
           imageBase64: any(named: 'imageBase64'),
           mimeType: any(named: 'mimeType'),
@@ -136,7 +176,7 @@ void main() {
 
   testWidgets('clears the previous result when a new photo is picked',
       (tester) async {
-    when(() => picker.pick(PhotoSource.gallery)).thenAnswer((_) async => photo);
+    stubPick(PhotoSource.gallery, photo);
     when(() => repo.analyzeUndertone(
           imageBase64: any(named: 'imageBase64'),
           mimeType: any(named: 'mimeType'),
