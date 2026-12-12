@@ -23,9 +23,11 @@ class NotificationService {
     if (_initialized) return;
 
     tzdata.initializeTimeZones();
-    // If you know the device's IANA timezone name you can set it here with
-    // tz.setLocalLocation(tz.getLocation('Asia/Colombo')); otherwise the
-    // plugin falls back to the system default via tz.local.
+    // Without this, tz.local defaults to UTC and reminders would fire at the
+    // wrong time of day. Asia/Colombo is used because that is where the app
+    // is used; the device time zone could be read with a package such as
+    // flutter_timezone if other regions need to be supported.
+    tz.setLocalLocation(tz.getLocation('Asia/Colombo'));
 
     const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
     const iosSettings = DarwinInitializationSettings(
@@ -58,50 +60,56 @@ class NotificationService {
 
   static String _pad(int n) => n.toString().padLeft(2, '0');
 
-  /// Schedules a local reminder at [hour]:[minute] on [date] for the given
-  /// outfit, unless the user has turned reminders off in Settings.
-  static Future<void> scheduleOutfitReminder({
-    required DateTime date,
-    required String outfitName,
-    int hour = 8,
-    int minute = 0,
-  }) async {
-    final prefs = await SharedPreferences.getInstance();
-    final enabled = prefs.getBool('outfitReminderEnabled') ?? true;
-    if (!enabled) return;
+    /// Schedules a local reminder at [hour]:[minute] on [date] for the given
+    /// outfit, unless the user has turned reminders off in Settings.
+    /// Schedules a local reminder on [date] for the given outfit, unless the
+    /// user has turned reminders off in Settings. When [hour] and [minute] are
+    /// not given, the time saved in Settings is used (8:00 by default).
+    static Future<void> scheduleOutfitReminder({
+      required DateTime date,
+      required String outfitName,
+      int? hour,
+      int? minute,
+    }) async {
+      final prefs = await SharedPreferences.getInstance();
+      final enabled = prefs.getBool('outfitReminderEnabled') ?? true;
+      if (!enabled) return;
 
-    final scheduled = tz.TZDateTime(
-      tz.local,
-      date.year,
-      date.month,
-      date.day,
-      hour,
-      minute,
-    );
+      final reminderHour = hour ?? prefs.getInt('outfitReminderHour') ?? 8;
+      final reminderMinute = minute ?? prefs.getInt('outfitReminderMinute') ?? 0;
 
-    // Don't schedule reminders for dates already in the past.
-    if (scheduled.isBefore(tz.TZDateTime.now(tz.local))) return;
+      final scheduled = tz.TZDateTime(
+        tz.local,
+        date.year,
+        date.month,
+        date.day,
+        reminderHour,
+        reminderMinute,
+      );
 
-    await _plugin.zonedSchedule(
-      idForDate(date),
-      'Wear this today',
-      outfitName,
-      scheduled,
-      const NotificationDetails(
-        android: AndroidNotificationDetails(
-          'outfit_reminders',
-          'Outfit Reminders',
-          channelDescription: 'Reminders for outfits planned on your calendar',
-          importance: Importance.high,
-          priority: Priority.high,
+      // Don't schedule reminders for dates already in the past.
+      if (scheduled.isBefore(tz.TZDateTime.now(tz.local))) return;
+
+      await _plugin.zonedSchedule(
+        idForDate(date),
+        'Wear this today',
+        outfitName,
+        scheduled,
+        const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'outfit_reminders',
+            'Outfit Reminders',
+            channelDescription: 'Reminders for outfits planned on your calendar',
+            importance: Importance.high,
+            priority: Priority.high,
+          ),
+          iOS: DarwinNotificationDetails(),
         ),
-        iOS: DarwinNotificationDetails(),
-      ),
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      uiLocalNotificationDateInterpretation:
-          UILocalNotificationDateInterpretation.absoluteTime,
-    );
-  }
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+      );
+    }
 
   /// Cancels the reminder scheduled for a specific date (e.g. when the
   /// logged outfit for that day is removed).

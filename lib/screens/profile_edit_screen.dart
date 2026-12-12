@@ -30,6 +30,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
   String? _passwordSuccess;
 
   bool _outfitReminderEnabled = true;
+  TimeOfDay _reminderTime = const TimeOfDay(hour: 8, minute: 0);
 
   @override
   void initState() {
@@ -45,11 +46,15 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
   }
 
   Future<void> _loadNotificationPref() async {
-    final prefs = await SharedPreferences.getInstance();
-    setState(() {
-      _outfitReminderEnabled = prefs.getBool('outfitReminderEnabled') ?? true;
-    });
-  }
+  final prefs = await SharedPreferences.getInstance();
+  setState(() {
+    _outfitReminderEnabled = prefs.getBool('outfitReminderEnabled') ?? true;
+    _reminderTime = TimeOfDay(
+      hour: prefs.getInt('outfitReminderHour') ?? 8,
+      minute: prefs.getInt('outfitReminderMinute') ?? 0,
+    );
+  });
+}
 
   Future<void> _toggleNotificationPref(bool value) async {
     final prefs = await SharedPreferences.getInstance();
@@ -62,6 +67,20 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
       await ReminderService.instance.cancelAll();
     }
   }
+
+  Future<void> _pickReminderTime() async {
+  final picked = await showTimePicker(
+    context: context,
+    initialTime: _reminderTime,
+  );
+  if (picked == null) return;
+
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setInt('outfitReminderHour', picked.hour);
+  await prefs.setInt('outfitReminderMinute', picked.minute);
+  if (!mounted) return;
+  setState(() => _reminderTime = picked);
+}
 
   @override
   void dispose() {
@@ -246,12 +265,23 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
             const SizedBox(height: 8),
             Card(
               color: AppColors.surface,
-              child: SwitchListTile(
-                title: const Text('Outfit reminders'),
-                subtitle: const Text('Get a reminder for outfits scheduled on your calendar'),
-                value: _outfitReminderEnabled,
-                activeThumbColor: AppColors.primary,
-                onChanged: _toggleNotificationPref,
+              child: Column(
+                children: [
+                  SwitchListTile(
+                    title: const Text('Outfit reminders'),
+                    subtitle: const Text('Get a reminder for outfits scheduled on your calendar'),
+                    value: _outfitReminderEnabled,
+                    activeThumbColor: AppColors.primary,
+                    onChanged: _toggleNotificationPref,
+                  ),
+                  ListTile(
+                    enabled: _outfitReminderEnabled,
+                    leading: const Icon(Icons.access_time),
+                    title: const Text('Reminder time'),
+                    subtitle: Text(_reminderTime.format(context)),
+                    onTap: _outfitReminderEnabled ? _pickReminderTime : null,
+                  ),
+                ],
               ),
             ),
           ],
