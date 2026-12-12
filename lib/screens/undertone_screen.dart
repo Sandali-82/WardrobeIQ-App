@@ -12,6 +12,11 @@ class UndertoneScreen extends StatefulWidget {
 }
 
 class _UndertoneScreenState extends State<UndertoneScreen> {
+  // The undertone analysis does not need a high resolution photo. Limiting the
+  // size keeps the upload small and avoids timeouts on the backend.
+  static const int _maxPhotoWidth = 1024;
+  static const int _photoQuality = 80;
+
   PickedPhoto? _photo;
   bool _isAnalyzing = false;
   String? _errorMessage;
@@ -19,7 +24,11 @@ class _UndertoneScreenState extends State<UndertoneScreen> {
   String? _resultExplanation;
 
   Future<void> _pickImage(PhotoSource source) async {
-    final picked = await PhotoPicker.instance.pick(source);
+    final picked = await PhotoPicker.instance.pick(
+      source,
+      maxWidth: _maxPhotoWidth,
+      imageQuality: _photoQuality ,
+    );
     if (picked == null || !mounted) return;
 
     setState(() {
