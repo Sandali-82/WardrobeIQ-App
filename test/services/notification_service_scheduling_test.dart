@@ -97,6 +97,55 @@ void main() {
       expect(scheduled.minute, 0);
     });
 
+        test('uses the time saved in settings when no time is given', () async {
+      SharedPreferences.setMockInitialValues({
+        'outfitReminderEnabled': true,
+        'outfitReminderHour': 18,
+        'outfitReminderMinute': 30,
+      });
+
+      await NotificationService.scheduleOutfitReminder(
+        date: dayFromNow(30),
+        outfitName: 'Date Night',
+      );
+
+      final scheduled = capturedSchedules()[3] as tz.TZDateTime;
+      expect(scheduled.hour, 18);
+      expect(scheduled.minute, 30);
+    });
+
+    test('an explicit time overrides the time saved in settings', () async {
+      SharedPreferences.setMockInitialValues({
+        'outfitReminderHour': 18,
+        'outfitReminderMinute': 30,
+      });
+
+      await NotificationService.scheduleOutfitReminder(
+        date: dayFromNow(30),
+        outfitName: 'Date Night',
+        hour: 7,
+        minute: 15,
+      );
+
+      final scheduled = capturedSchedules()[3] as tz.TZDateTime;
+      expect(scheduled.hour, 7);
+      expect(scheduled.minute, 15);
+    });
+
+    test('falls back to 8:00 when only the hour is saved incorrectly',
+        () async {
+      SharedPreferences.setMockInitialValues({'outfitReminderHour': 18});
+
+      await NotificationService.scheduleOutfitReminder(
+        date: dayFromNow(30),
+        outfitName: 'Date Night',
+      );
+
+      final scheduled = capturedSchedules()[3] as tz.TZDateTime;
+      expect(scheduled.hour, 18);
+      expect(scheduled.minute, 0);
+    });
+
     test('schedules at a custom hour and minute', () async {
       final date = dayFromNow(30);
 
