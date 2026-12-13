@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../app_theme.dart';
 import '../repositories/profile_repository.dart';
 import '../services/reminder_service.dart';
+import '../widgets/password_field.dart';
 
 class ProfileEditScreen extends StatefulWidget {
   const ProfileEditScreen({super.key});
@@ -206,17 +207,15 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  TextFormField(
+                  PasswordField(
                     controller: _currentPasswordController,
-                    obscureText: true,
-                    decoration: const InputDecoration(labelText: 'Current Password'),
+                    labelText: 'Current Password',
                     validator: (v) => (v == null || v.isEmpty) ? 'Required' : null,
                   ),
                   const SizedBox(height: 12),
-                  TextFormField(
+                  PasswordField(
                     controller: _newPasswordController,
-                    obscureText: true,
-                    decoration: const InputDecoration(labelText: 'New Password'),
+                    labelText: 'New Password',
                     validator: (v) {
                       if (v == null || v.isEmpty) return 'Required';
                       if (v.length < 6) return 'At least 6 characters';
@@ -224,10 +223,9 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                     },
                   ),
                   const SizedBox(height: 12),
-                  TextFormField(
+                  PasswordField(
                     controller: _confirmPasswordController,
-                    obscureText: true,
-                    decoration: const InputDecoration(labelText: 'Confirm New Password'),
+                    labelText: 'Confirm New Password',
                     validator: (v) {
                       if (v != _newPasswordController.text) return 'Passwords do not match';
                       return null;

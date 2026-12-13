@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../repositories/auth_repository.dart';
 import '../app_theme.dart';
 import 'login_screen.dart';
+import '../widgets/password_field.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -113,10 +114,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                TextFormField(
+                PasswordField(
                   controller: _passwordController,
-                  obscureText: true,
-                  decoration: const InputDecoration(labelText: 'Password'),
+                  labelText: 'Password',
                   validator: (value) {
                     if (value == null || value.isEmpty) return 'Password is required';
                     if (value.length < 6) return 'At least 6 characters';
