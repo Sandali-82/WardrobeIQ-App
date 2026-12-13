@@ -46,6 +46,8 @@ void main() {
         )).thenAnswer((_) async {});
     when(() => plugin.cancel(any())).thenAnswer((_) async {});
     when(() => plugin.cancelAll()).thenAnswer((_) async {});
+    when(() => plugin.pendingNotificationRequests())
+        .thenAnswer((_) async => <PendingNotificationRequest>[]);
   });
 
   // Returns the positional arguments of every zonedSchedule call, in order:
