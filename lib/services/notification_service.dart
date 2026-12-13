@@ -60,8 +60,6 @@ class NotificationService {
 
   static String _pad(int n) => n.toString().padLeft(2, '0');
 
-    /// Schedules a local reminder at [hour]:[minute] on [date] for the given
-    /// outfit, unless the user has turned reminders off in Settings.
     /// Schedules a local reminder on [date] for the given outfit, unless the
     /// user has turned reminders off in Settings. When [hour] and [minute] are
     /// not given, the time saved in Settings is used (8:00 by default).
