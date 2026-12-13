@@ -3,6 +3,7 @@ import '../repositories/auth_repository.dart';
 import '../app_theme.dart';
 import 'register_screen.dart';
 import 'home_screen.dart';
+import '../widgets/password_field.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -105,10 +106,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  TextFormField(
+                  PasswordField(
                     controller: _passwordController,
-                    obscureText: true,
-                    decoration: const InputDecoration(labelText: 'Password'),
+                    labelText: 'Password',
                     validator: (value) {
                       if (value == null || value.isEmpty) return 'Password is required';
                       return null;
