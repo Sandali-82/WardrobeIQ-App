@@ -5,6 +5,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:wardrobe_app/screens/login_screen.dart';
 import 'package:wardrobe_app/screens/register_screen.dart';
 import 'package:wardrobe_app/repositories/auth_repository.dart';
+import 'package:wardrobe_app/screens/forgot_password_screen.dart';
 import '../helpers/mock_auth_repository.dart';
 
 void main() {
@@ -89,5 +90,17 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(RegisterScreen), findsOneWidget);
+  });
+
+    testWidgets('the forgot password link opens the forgot password screen with the email prefilled',
+      (tester) async {
+    await pumpLogin(tester);
+
+    await tester.enterText(find.byType(TextFormField).first, 'a@b.com');
+    await tester.tap(find.text('Forgot password?'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ForgotPasswordScreen), findsOneWidget);
+    expect(find.text('a@b.com'), findsOneWidget);
   });
 }

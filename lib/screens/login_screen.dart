@@ -3,6 +3,7 @@ import '../repositories/auth_repository.dart';
 import '../app_theme.dart';
 import 'register_screen.dart';
 import 'home_screen.dart';
+import 'forgot_password_screen.dart';
 import '../widgets/password_field.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -114,7 +115,21 @@ class _LoginScreenState extends State<LoginScreen> {
                       return null;
                     },
                   ),
-                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => ForgotPasswordScreen(
+                              initialEmail: _emailController.text.trim(),
+                            ),
+                          ),
+                        );
+                      },
+                      child: const Text('Forgot password?'),
+                    ),
+                  ),
 
                   if (_errorMessage != null)
                     Padding(
