@@ -14,6 +14,13 @@ abstract class AuthRepository {
     required String name,
     required String email,
   });
+
+  Future<void> forgotPassword(String email);
+  Future<void> resetPassword({
+    required String email,
+    required String token,
+    required String newPassword,
+  });
   Future<bool> isLoggedIn();
   Future<void> logout();
 }
@@ -28,6 +35,17 @@ class _AuthRepositoryImpl implements AuthRepository {
   @override
   Future<Map<String, dynamic>> login(String email, String password) =>
       _api.login(email, password);
+
+  @override
+  Future<void> forgotPassword(String email) => _api.forgotPassword(email);
+
+  @override
+  Future<void> resetPassword({
+    required String email,
+    required String token,
+    required String newPassword,
+  }) =>
+      _api.resetPassword(email: email, token: token, newPassword: newPassword);
 
   @override
   Future<void> saveSessionFromDeepLink({

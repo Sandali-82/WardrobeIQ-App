@@ -209,6 +209,36 @@ class HttpApiService implements ApiService {
     });
   }
 
+    @override
+  Future<void> forgotPassword(String email) {
+    return _runSafely(() async {
+      final response = await _send((c) => c.post(
+            Uri.parse('$baseUrl/api/auth/forgot-password'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'email': email}),
+          ));
+      _handleResponse(response);
+    });
+  }
+
+  @override
+  Future<void> resetPassword({
+    required String email,
+    required String token,
+    required String newPassword,
+  }) {
+    return _runSafely(() async {
+      final response = await _send((c) => c.post(
+            Uri.parse('$baseUrl/api/auth/reset-password'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'email': email, 'token': token, 'newPassword': newPassword}),
+          ));
+      // The backend answers 204 with an empty body on success, which
+      // _handleResponse already treats as a successful null result.
+      _handleResponse(response);
+    });
+  }
+
   // ---------- Clothing items ----------
 
   @override
