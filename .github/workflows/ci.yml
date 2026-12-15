@@ -25,5 +25,24 @@ jobs:
       - name: Analyze
         run: flutter analyze --no-fatal-infos
 
-      - name: Test
-        run: flutter test
+      - name: Test with coverage
+        run: flutter test --coverage
+
+      - name: Coverage report
+        run: |
+          sudo apt-get update && sudo apt-get install -y lcov
+          # generated files ain karanna (thiyenawanam)
+          lcov --remove coverage/lcov.info '**/*.g.dart' '**/*.freezed.dart' \
+            -o coverage/lcov.info --ignore-errors unused
+          genhtml coverage/lcov.info -o coverage/html
+          # summary eka GitHub run page ekata
+          PCT=$(lcov --summary coverage/lcov.info 2>&1 | grep -i 'lines' | grep -o '[0-9.]*%' | head -1)
+          echo "### Flutter Test Coverage" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Line coverage: **$PCT**" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage/html
