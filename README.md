@@ -1,10 +1,20 @@
+
 # WardrobeIQ
 
-\<p align="center">   \<img src="assets/icon/app_icon.png" width="120" alt="WardrobeIQ app icon"> \</p>
+<p align="center">
+  <img src="assets/icon/app_icon.png" width="120" alt="WardrobeIQ app icon">
+</p>
 
-\<p align="center">   \<strong>Dress with Intelligence\</strong>   \<br>   An AI-powered personal styling mobile application. \</p>
+<p align="center">
+  <strong>Dress with Intelligence</strong>
+  <br>
+  An AI-powered personal styling mobile application.
+</p>
 
-\<p align="center">   \<img src="[https://github.com/Sandali-82/WardrobeIQ-App/actions/workflows/ci.yml/badge.svg](https://github.com/Sandali-82/WardrobeIQ-App/actions/workflows/ci.yml/badge.svg)" alt="CI"> \</p>
+<p align="center">
+  <img src="https://github.com/Sandali-82/WardrobeIQ-App/actions/workflows/ci.yml/badge.svg" alt="CI">
+</p>
+
 
 ## Overview
 
