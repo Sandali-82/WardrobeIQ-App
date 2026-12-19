@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wardrobe_app/services/http_api_service.dart';
+import 'package:wardrobe_app/models/cloudinary_upload_signature.dart';
 
 // Matches an Exception whose message is exactly [message].
 Matcher throwsMessage(String message) => throwsA(
@@ -472,6 +473,78 @@ void main() {
 
       expect(callbackCount, 0);
     });
+  });
+
+  group('Cloudinary signed uploads', () {
+    test(
+      'requests upload signature with bearer token and parses response',
+      () async {
+        saveToken('test-jwt-token');
+
+        final service = serviceReturning(
+          (_) => jsonResponse({
+            'cloudName': 'avb2kr31',
+            'apiKey': 'test-api-key',
+            'uploadUrl':
+                'https://api.cloudinary.com/v1_1/avb2kr31/image/upload',
+            'timestamp': 1790000000,
+            'signature': 'test-signature',
+            'publicId':
+                'wardrobe/user-123/0123456789abcdef0123456789abcdef',
+            'assetFolder': 'wardrobe/user-123',
+            'allowedFormats': 'jpg,jpeg,png,webp',
+            'overwrite': false,
+          }),
+        );
+
+        final result =
+            await service.createCloudinaryUploadSignature();
+
+        expect(requests.single.method, 'POST');
+        expect(
+          requests.single.url.toString(),
+          '${HttpApiService.baseUrl}/api/cloudinary/upload-signature',
+        );
+        expect(
+          requests.single.headers['Authorization'],
+          'Bearer test-jwt-token',
+        );
+
+        expect(result, isA<CloudinaryUploadSignature>());
+        expect(result.cloudName, 'avb2kr31');
+        expect(result.apiKey, 'test-api-key');
+        expect(result.timestamp, 1790000000);
+        expect(result.signature, 'test-signature');
+        expect(
+          result.publicId,
+          'wardrobe/user-123/0123456789abcdef0123456789abcdef',
+        );
+        expect(result.assetFolder, 'wardrobe/user-123');
+        expect(result.allowedFormats, 'jpg,jpeg,png,webp');
+        expect(result.overwrite, false);
+      },
+    );
+
+    test(
+      'surfaces backend error when signature request fails',
+      () async {
+        saveToken('test-jwt-token');
+
+        final service = serviceReturning(
+          (_) => jsonResponse(
+            {'message': 'Too many requests. Please try again later.'},
+            429,
+          ),
+        );
+
+        await expectLater(
+          service.createCloudinaryUploadSignature(),
+          throwsMessage(
+            'Too many requests. Please try again later.',
+          ),
+        );
+      },
+    );
   });
 
   group('clothing items', () {
