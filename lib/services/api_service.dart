@@ -2,6 +2,7 @@ import '../models/clothing_item.dart';
 import '../models/outfit.dart';
 import '../models/worn_log.dart';
 import 'http_api_service.dart';
+import '../models/cloudinary_upload_signature.dart';
 
 // Record typedefs keep the interface readable. Records are structurally
 // typed, so these are interchangeable with the inline record types the
@@ -27,7 +28,11 @@ abstract class ApiService {
   static ApiService instance = HttpApiService();
 
   // ---------- Auth ----------
-  Future<Map<String, dynamic>> register(String name, String email, String password);
+  Future<Map<String, dynamic>> register(
+    String name,
+    String email,
+    String password,
+  );
   Future<Map<String, dynamic>> login(String email, String password);
 
   Future<void> forgotPassword(String email);
@@ -46,6 +51,9 @@ abstract class ApiService {
   Future<void> clearToken();
   Future<UserInfo> getSavedUserInfo();
 
+  // ---------- Cloudinary uploads ----------
+  Future<CloudinaryUploadSignature> createCloudinaryUploadSignature();
+
   // ---------- Clothing items ----------
   Future<List<ClothingItem>> getClothingItems();
   Future<void> addClothingItem({
@@ -60,17 +68,29 @@ abstract class ApiService {
 
   // ---------- Outfits ----------
   Future<List<Outfit>> getOutfits();
-  Future<void> createOutfit({required String name, required List<String> itemIds});
+  Future<void> createOutfit({
+    required String name,
+    required List<String> itemIds,
+  });
   Future<void> deleteOutfit(String id);
 
   // ---------- Worn logs (calendar) ----------
-  Future<List<WornLog>> getWornLogs({required DateTime from, required DateTime to});
-  Future<void> logWornOutfit({required String outfitId, required DateTime dateWorn});
+  Future<List<WornLog>> getWornLogs({
+    required DateTime from,
+    required DateTime to,
+  });
+  Future<void> logWornOutfit({
+    required String outfitId,
+    required DateTime dateWorn,
+  });
   Future<void> deleteWornLog(String id);
 
   // ---------- AI suggestions ----------
   Future<List<String>> getOccasionTypes();
-  Future<SuggestionResult> getSuggestion({required String occasion, String? notes});
+  Future<SuggestionResult> getSuggestion({
+    required String occasion,
+    String? notes,
+  });
 
   // ---------- Profile ----------
   Future<ShapeResult> calculateFaceShape({

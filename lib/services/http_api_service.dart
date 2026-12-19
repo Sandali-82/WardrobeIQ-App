@@ -7,6 +7,7 @@ import '../models/clothing_item.dart';
 import '../models/outfit.dart';
 import '../models/worn_log.dart';
 import 'api_service.dart';
+import '../models/cloudinary_upload_signature.dart';
 
 /// Thrown internally when the server rejects the stored token
 /// (a 401 response that carries no message from the backend).
@@ -236,6 +237,33 @@ class HttpApiService implements ApiService {
       // The backend answers 204 with an empty body on success, which
       // _handleResponse already treats as a successful null result.
       _handleResponse(response);
+    });
+  }
+
+  // ---------- Cloudinary signed upload ----------
+
+  @override
+  Future<CloudinaryUploadSignature>
+      createCloudinaryUploadSignature() async {
+    return _runSafely(() async {
+      final headers = await _authHeaders();
+
+      final response = await _send(
+        (c) => c.post(
+          Uri.parse('$baseUrl/api/cloudinary/upload-signature'),
+          headers: headers,
+        ),
+      );
+
+      final data = _handleResponse(response);
+
+      if (data is! Map) {
+        throw Exception('Invalid upload signature response.');
+      }
+
+      return CloudinaryUploadSignature.fromJson(
+        Map<String, dynamic>.from(data),
+      );
     });
   }
 
