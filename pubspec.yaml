@@ -41,6 +41,7 @@ dependencies:
   flutter_local_notifications: ^18.0.1
   timezone: ^0.9.4
   app_links: ^6.3.3 
+  flutter_secure_storage: 11.2.0
 
 dev_dependencies:
   flutter_test:
