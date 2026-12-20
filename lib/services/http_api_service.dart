@@ -8,6 +8,7 @@ import '../models/outfit.dart';
 import '../models/worn_log.dart';
 import 'api_service.dart';
 import '../models/cloudinary_upload_signature.dart';
+import 'token_storage.dart';
 
 /// Thrown internally when the server rejects the stored token
 /// (a 401 response that carries no message from the backend).
@@ -20,8 +21,11 @@ class SessionExpiredException implements Exception {
 /// a `MockClient` and exercise all the parsing / error-handling logic here
 /// without any network.
 class HttpApiService implements ApiService {
-  HttpApiService({http.Client Function()? clientFactory})
-      : _clientFactory = clientFactory ?? (() => http.Client());
+  HttpApiService({
+  http.Client Function()? clientFactory,
+  TokenStorage? tokenStorage,
+})  : _clientFactory = clientFactory ?? (() => http.Client()),
+      _tokenStorage = tokenStorage ?? TokenStorage();
 
   static const String baseUrl = 'https://wardrobeiq-api.onrender.com';
 
@@ -30,17 +34,42 @@ class HttpApiService implements ApiService {
   static void Function()? onSessionExpired;
 
   final http.Client Function() _clientFactory;
+  final TokenStorage _tokenStorage;
 
   // ---------- Local session storage ----------
 
   Future<String?> _getToken() async {
+    // 1. Check secure storage first.
+    final secureToken = await _tokenStorage.readToken();
+
+    if (secureToken != null && secureToken.isNotEmpty) {
+      return secureToken;
+    }
+
+    // 2. No secure token: check legacy SharedPreferences.
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getString('token');
+    final legacyToken = prefs.getString('token');
+
+    if (legacyToken == null || legacyToken.isEmpty) {
+      return null;
+    }
+
+    // 3. Migrate token to secure storage.
+    // If this fails, the legacy token remains untouched.
+    await _tokenStorage.writeToken(legacyToken);
+
+    // 4. Remove legacy token only after successful migration.
+    await prefs.remove('token');
+
+    return legacyToken;
   }
 
   Future<void> _saveToken(String token) async {
+    await _tokenStorage.writeToken(token);
+
+    // Remove any old legacy token after successful secure save.
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('token', token);
+    await prefs.remove('token');
   }
 
   // Cached locally alongside the token so screens (e.g. Settings) can
@@ -53,6 +82,10 @@ class HttpApiService implements ApiService {
 
   @override
   Future<void> clearToken() async {
+    // Delete secure token.
+    await _tokenStorage.deleteToken();
+
+    // Also remove any legacy token and cached user information.
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('token');
     await prefs.remove('userName');
