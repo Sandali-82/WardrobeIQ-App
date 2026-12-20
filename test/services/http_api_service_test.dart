@@ -7,6 +7,33 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wardrobe_app/services/http_api_service.dart';
 import 'package:wardrobe_app/models/cloudinary_upload_signature.dart';
+import 'package:wardrobe_app/services/token_storage.dart';
+
+class FakeTokenStorage extends TokenStorage {
+  final Map<String, String> _tokens = {};
+
+  bool shouldFailWrite = false;
+
+  @override
+  Future<String?> readToken() async {
+    return _tokens['token'];
+  }
+
+  @override
+  Future<void> writeToken(String token) async {
+    if (shouldFailWrite) {
+      throw Exception('Secure storage write failed');
+    }
+
+    _tokens['token'] = token;
+  }
+
+  @override
+  Future<void> deleteToken() async {
+    _tokens.remove('token');
+  }
+}
+
 
 // Matches an Exception whose message is exactly [message].
 Matcher throwsMessage(String message) => throwsA(
@@ -66,9 +93,11 @@ class _CloseTrackingClient extends http.BaseClient {
 
 void main() {
   late List<http.Request> requests;
+late FakeTokenStorage tokenStorage;
 
   setUp(() {
     requests = [];
+    tokenStorage = FakeTokenStorage();
     SharedPreferences.setMockInitialValues({});
     // The hook is static, so make sure no test leaks it into the next one.
     HttpApiService.onSessionExpired = null;
@@ -81,8 +110,9 @@ void main() {
   // A service whose HTTP client records every request and answers with
   // whatever [respond] returns.
   HttpApiService serviceReturning(
-      http.Response Function(http.Request request) respond) {
+     http.Response Function(http.Request request) respond) {
     return HttpApiService(
+      tokenStorage: tokenStorage,
       clientFactory: () => MockClient((request) async {
         requests.add(request);
         return respond(request);
@@ -92,6 +122,7 @@ void main() {
 
   // A service whose HTTP client always fails with [error].
   HttpApiService serviceThrowing(Object error) => HttpApiService(
+        tokenStorage: tokenStorage,
         clientFactory: () => MockClient((_) async => throw error),
       );
 
@@ -145,6 +176,49 @@ void main() {
       expect(await service.isLoggedIn(), isFalse);
       expect(await service.getSavedUserInfo(), (name: null, email: null));
     });
+
+    test('migrates legacy token to secure storage', () async {
+      saveToken('legacy-token');
+
+      final service = serviceReturning((_) => jsonResponse({}));
+
+      expect(await service.isLoggedIn(), isTrue);
+      expect(await tokenStorage.readToken(), 'legacy-token');
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('token'), isNull);
+    });
+
+    test('prefers secure token over legacy token', () async {
+      await tokenStorage.writeToken('secure-token');
+      saveToken('legacy-token');
+
+      final service = serviceReturning((_) => jsonResponse([]));
+
+      await service.getClothingItems();
+
+      expect(requests.single.headers['Authorization'], 'Bearer secure-token');
+      expect(await tokenStorage.readToken(), 'secure-token');
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('token'), 'legacy-token');
+    });
+
+    test('keeps legacy token when secure migration fails', () async {
+      saveToken('legacy-token');
+      tokenStorage.shouldFailWrite = true;
+
+      final service = serviceReturning((_) => jsonResponse({}));
+
+      await expectLater(
+        service.isLoggedIn(),
+        throwsA(isA<Exception>()),
+      );
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('token'), 'legacy-token');
+    });
+
   });
 
   group('auth', () {
@@ -191,7 +265,10 @@ void main() {
       expect(requests.single.url.toString(), '${HttpApiService.baseUrl}/api/auth/login');
       expect(bodyOf(requests.single),
           {'email': 'test@example.com', 'password': 'secret1'});
-      expect((await SharedPreferences.getInstance()).getString('token'), 'jwt-token');
+      expect(await tokenStorage.readToken(), 'jwt-token');
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('token'), isNull);
       expect(await service.getSavedUserInfo(),
           (name: 'Test User', email: 'test@example.com'));
     });
@@ -328,11 +405,17 @@ void main() {
 
     test('closes the client after a successful request', () async {
       final clients = <_CloseTrackingClient>[];
-      final service = HttpApiService(clientFactory: () {
-        final client = _CloseTrackingClient(MockClient((_) async => jsonResponse([])));
-        clients.add(client);
-        return client;
-      });
+
+      final service = HttpApiService(
+        clientFactory: () {
+          final client = _CloseTrackingClient(
+            MockClient((_) async => jsonResponse([])),
+          );
+          clients.add(client);
+          return client;
+        },
+        tokenStorage: tokenStorage,
+      );
 
       await service.getClothingItems();
 
@@ -342,15 +425,24 @@ void main() {
 
     test('closes the client after a failed request', () async {
       final clients = <_CloseTrackingClient>[];
-      final service = HttpApiService(clientFactory: () {
-        final client = _CloseTrackingClient(
-            MockClient((_) async => jsonResponse({'message': 'Nope'}, 500)));
-        clients.add(client);
-        return client;
-      });
 
-      await expectLater(service.getClothingItems(), throwsA(isA<Exception>()));
+      final service = HttpApiService(
+        clientFactory: () {
+          final client = _CloseTrackingClient(
+            MockClient((_) async => jsonResponse({'message': 'Nope'}, 500)),
+          );
+          clients.add(client);
+          return client;
+        },
+        tokenStorage: tokenStorage,
+      );
 
+      await expectLater(
+        service.getClothingItems(),
+        throwsException,
+      );
+
+      expect(clients, hasLength(1));
       expect(clients.single.closed, isTrue);
     });
   });
