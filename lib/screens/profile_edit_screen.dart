@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../app_theme.dart';
 import '../repositories/profile_repository.dart';
+import '../repositories/auth_repository.dart';
 import '../services/reminder_service.dart';
 import '../widgets/password_field.dart';
 
@@ -15,6 +17,9 @@ class ProfileEditScreen extends StatefulWidget {
 class _ProfileEditScreenState extends State<ProfileEditScreen> {
   final _detailsFormKey = GlobalKey<FormState>();
   final _passwordFormKey = GlobalKey<FormState>();
+  final _emailChangeFormKey = GlobalKey<FormState>();
+  final _newEmailController = TextEditingController();
+  final _emailChangePasswordController = TextEditingController();
 
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
@@ -25,10 +30,13 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
 
   bool _isSavingDetails = false;
   bool _isSavingPassword = false;
+  bool _isRequestingEmailChange = false;
   String? _detailsError;
   String? _detailsSuccess;
   String? _passwordError;
   String? _passwordSuccess;
+  String? _emailChangeError;
+  String? _emailChangeSuccess;
 
   bool _outfitReminderEnabled = true;
   TimeOfDay _reminderTime = const TimeOfDay(hour: 8, minute: 0);
@@ -47,15 +55,15 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
   }
 
   Future<void> _loadNotificationPref() async {
-  final prefs = await SharedPreferences.getInstance();
-  setState(() {
-    _outfitReminderEnabled = prefs.getBool('outfitReminderEnabled') ?? true;
-    _reminderTime = TimeOfDay(
-      hour: prefs.getInt('outfitReminderHour') ?? 8,
-      minute: prefs.getInt('outfitReminderMinute') ?? 0,
-    );
-  });
-}
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      _outfitReminderEnabled = prefs.getBool('outfitReminderEnabled') ?? true;
+      _reminderTime = TimeOfDay(
+        hour: prefs.getInt('outfitReminderHour') ?? 8,
+        minute: prefs.getInt('outfitReminderMinute') ?? 0,
+      );
+    });
+  }
 
   Future<void> _toggleNotificationPref(bool value) async {
     final prefs = await SharedPreferences.getInstance();
@@ -70,18 +78,18 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
   }
 
   Future<void> _pickReminderTime() async {
-  final picked = await showTimePicker(
-    context: context,
-    initialTime: _reminderTime,
-  );
-  if (picked == null) return;
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: _reminderTime,
+    );
+    if (picked == null) return;
 
-  final prefs = await SharedPreferences.getInstance();
-  await prefs.setInt('outfitReminderHour', picked.hour);
-  await prefs.setInt('outfitReminderMinute', picked.minute);
-  if (!mounted) return;
-  setState(() => _reminderTime = picked);
-}
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('outfitReminderHour', picked.hour);
+    await prefs.setInt('outfitReminderMinute', picked.minute);
+    if (!mounted) return;
+    setState(() => _reminderTime = picked);
+  }
 
   @override
   void dispose() {
@@ -90,6 +98,8 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     _currentPasswordController.dispose();
     _newPasswordController.dispose();
     _confirmPasswordController.dispose();
+    _newEmailController.dispose();
+    _emailChangePasswordController.dispose();
     super.dispose();
   }
 
@@ -105,13 +115,54 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     try {
       await ProfileRepository.instance.updateProfile(
         name: _nameController.text.trim(),
-        email: _emailController.text.trim(),
       );
+
+      if (!mounted) return;
       setState(() => _detailsSuccess = 'Profile updated.');
     } catch (e) {
-      setState(() => _detailsError = e.toString().replaceFirst('Exception: ', ''));
+      if (!mounted) return;
+      setState(() {
+        _detailsError = e.toString().replaceFirst('Exception: ', '');
+      });
     } finally {
       if (mounted) setState(() => _isSavingDetails = false);
+    }
+  }
+
+  Future<void> _requestEmailChange() async {
+    if (!_emailChangeFormKey.currentState!.validate()) return;
+
+    setState(() {
+      _isRequestingEmailChange = true;
+      _emailChangeError = null;
+      _emailChangeSuccess = null;
+    });
+
+    try {
+      await AuthRepository.instance.requestEmailChange(
+        newEmail: _newEmailController.text.trim(),
+        currentPassword: _emailChangePasswordController.text,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        _emailChangeSuccess =
+            'Verification email sent. Please check your new email address.';
+      });
+
+      _newEmailController.clear();
+      _emailChangePasswordController.clear();
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _emailChangeError = e.toString().replaceFirst('Exception: ', '');
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _isRequestingEmailChange = false);
+      }
     }
   }
 
@@ -134,7 +185,9 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
       _newPasswordController.clear();
       _confirmPasswordController.clear();
     } catch (e) {
-      setState(() => _passwordError = e.toString().replaceFirst('Exception: ', ''));
+      setState(
+        () => _passwordError = e.toString().replaceFirst('Exception: ', ''),
+      );
     } finally {
       if (mounted) setState(() => _isSavingPassword = false);
     }
@@ -149,7 +202,10 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Account Details', style: Theme.of(context).textTheme.titleLarge),
+            Text(
+              'Account Details',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
             const SizedBox(height: 16),
             Form(
               key: _detailsFormKey,
@@ -159,36 +215,51 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                   TextFormField(
                     controller: _nameController,
                     decoration: const InputDecoration(labelText: 'Name'),
-                    validator: (v) => (v == null || v.trim().isEmpty) ? 'Name is required' : null,
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'Name is required'
+                        : null,
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _emailController,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(labelText: 'Email'),
-                    validator: (v) {
-                      if (v == null || v.trim().isEmpty) return 'Email is required';
-                      if (!v.contains('@')) return 'Enter a valid email';
-                      return null;
-                    },
+                    readOnly: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Current Email',
+                    ),
                   ),
                   if (_detailsError != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
-                      child: Text(_detailsError!, style: const TextStyle(color: AppColors.error, fontSize: 13)),
+                      child: Text(
+                        _detailsError!,
+                        style: const TextStyle(
+                          color: AppColors.error,
+                          fontSize: 13,
+                        ),
+                      ),
                     ),
                   if (_detailsSuccess != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
-                      child: Text(_detailsSuccess!, style: const TextStyle(color: AppColors.success, fontSize: 13)),
+                      child: Text(
+                        _detailsSuccess!,
+                        style: const TextStyle(
+                          color: AppColors.success,
+                          fontSize: 13,
+                        ),
+                      ),
                     ),
                   const SizedBox(height: 16),
                   ElevatedButton(
                     onPressed: _isSavingDetails ? null : _saveDetails,
                     child: _isSavingDetails
                         ? const SizedBox(
-                            height: 20, width: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.background),
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColors.background,
+                            ),
                           )
                         : const Text('Save Details'),
                   ),
@@ -200,7 +271,94 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
             const Divider(),
             const SizedBox(height: 20),
 
-            Text('Change Password', style: Theme.of(context).textTheme.titleLarge),
+            Text('Change Email', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 16),
+
+            Form(
+              key: _emailChangeFormKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextFormField(
+                    controller: _newEmailController,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: const InputDecoration(labelText: 'New Email'),
+                    validator: (v) {
+                      if (v == null || v.trim().isEmpty) {
+                        return 'New email is required';
+                      }
+                      if (!v.contains('@')) {
+                        return 'Enter a valid email';
+                      }
+                      if (v.trim().toLowerCase() ==
+                          _emailController.text.trim().toLowerCase()) {
+                        return 'New email must be different';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 12),
+
+                  PasswordField(
+                    controller: _emailChangePasswordController,
+                    labelText: 'Current Password',
+                    validator: (v) =>
+                        (v == null || v.isEmpty) ? 'Required' : null,
+                  ),
+
+                  if (_emailChangeError != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        _emailChangeError!,
+                        style: const TextStyle(
+                          color: AppColors.error,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+
+                  if (_emailChangeSuccess != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        _emailChangeSuccess!,
+                        style: const TextStyle(
+                          color: AppColors.success,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+
+                  const SizedBox(height: 16),
+
+                  OutlinedButton(
+                    onPressed: _isRequestingEmailChange
+                        ? null
+                        : _requestEmailChange,
+                    child: _isRequestingEmailChange
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColors.primary,
+                            ),
+                          )
+                        : const Text('Request Email Change'),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 36),
+            const Divider(),
+            const SizedBox(height: 20),
+
+            Text(
+              'Change Password',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
             const SizedBox(height: 16),
             Form(
               key: _passwordFormKey,
@@ -210,7 +368,8 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                   PasswordField(
                     controller: _currentPasswordController,
                     labelText: 'Current Password',
-                    validator: (v) => (v == null || v.isEmpty) ? 'Required' : null,
+                    validator: (v) =>
+                        (v == null || v.isEmpty) ? 'Required' : null,
                   ),
                   const SizedBox(height: 12),
                   PasswordField(
@@ -227,27 +386,45 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                     controller: _confirmPasswordController,
                     labelText: 'Confirm New Password',
                     validator: (v) {
-                      if (v != _newPasswordController.text) return 'Passwords do not match';
+                      if (v != _newPasswordController.text) {
+                        return 'Passwords do not match';
+                      }
                       return null;
                     },
                   ),
                   if (_passwordError != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
-                      child: Text(_passwordError!, style: const TextStyle(color: AppColors.error, fontSize: 13)),
+                      child: Text(
+                        _passwordError!,
+                        style: const TextStyle(
+                          color: AppColors.error,
+                          fontSize: 13,
+                        ),
+                      ),
                     ),
                   if (_passwordSuccess != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
-                      child: Text(_passwordSuccess!, style: const TextStyle(color: AppColors.success, fontSize: 13)),
+                      child: Text(
+                        _passwordSuccess!,
+                        style: const TextStyle(
+                          color: AppColors.success,
+                          fontSize: 13,
+                        ),
+                      ),
                     ),
                   const SizedBox(height: 16),
                   OutlinedButton(
                     onPressed: _isSavingPassword ? null : _savePassword,
                     child: _isSavingPassword
                         ? const SizedBox(
-                            height: 20, width: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColors.primary,
+                            ),
                           )
                         : const Text('Change Password'),
                   ),
@@ -259,7 +436,10 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
             const Divider(),
             const SizedBox(height: 20),
 
-            Text('Notifications', style: Theme.of(context).textTheme.titleLarge),
+            Text(
+              'Notifications',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
             const SizedBox(height: 8),
             Card(
               color: AppColors.surface,
@@ -267,7 +447,9 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                 children: [
                   SwitchListTile(
                     title: const Text('Outfit reminders'),
-                    subtitle: const Text('Get a reminder for outfits scheduled on your calendar'),
+                    subtitle: const Text(
+                      'Get a reminder for outfits scheduled on your calendar',
+                    ),
                     value: _outfitReminderEnabled,
                     activeThumbColor: AppColors.primary,
                     onChanged: _toggleNotificationPref,
