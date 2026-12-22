@@ -243,6 +243,17 @@ class HttpApiService implements ApiService {
     });
   }
 
+  @override
+  Future<void> requestEmailChange({
+    required String newEmail,
+    required String currentPassword,
+  }) async {
+    await _post('/api/auth/request-email-change', {
+      'newEmail': newEmail,
+      'currentPassword': currentPassword,
+    });
+  }
+
     @override
   Future<void> forgotPassword(String email) {
     return _runSafely(() async {

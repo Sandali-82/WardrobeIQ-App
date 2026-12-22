@@ -1003,5 +1003,81 @@ late FakeTokenStorage tokenStorage;
         throwsMessage('Current password is incorrect'),
       );
     });
+
+
+    test('requestEmailChange posts the request with authentication', () async {
+      await tokenStorage.writeToken('test-jwt-token');
+
+      final service = serviceReturning(
+        (_) => jsonResponse({'message': 'Verification email sent'}),
+      );
+
+      await service.requestEmailChange(
+        newEmail: 'new@example.com',
+        currentPassword: 'secret1',
+      );
+
+      expect(requests.single.method, 'POST');
+      expect(
+        requests.single.url.toString(),
+        '${HttpApiService.baseUrl}/api/auth/request-email-change',
+      );
+      expect(
+        bodyOf(requests.single),
+        {
+          'newEmail': 'new@example.com',
+          'currentPassword': 'secret1',
+        },
+      );
+      expect(
+        requests.single.headers['Authorization'],
+        'Bearer test-jwt-token',
+      );
+      expect(
+        requests.single.headers['Content-Type'],
+        startsWith('application/json'),
+      );
+    });
+
+    test('requestEmailChange does not update cached user email', () async {
+      SharedPreferences.setMockInitialValues({
+        'userName': 'Test User',
+        'userEmail': 'old@example.com',
+      });
+      await tokenStorage.writeToken('test-jwt-token');
+
+      final service = serviceReturning(
+        (_) => jsonResponse({'message': 'Verification email sent'}),
+      );
+
+      await service.requestEmailChange(
+        newEmail: 'new@example.com',
+        currentPassword: 'secret1',
+      );
+
+      expect(
+        await service.getSavedUserInfo(),
+        (name: 'Test User', email: 'old@example.com'),
+      );
+    });
+
+    test('requestEmailChange surfaces the backend error', () async {
+      await tokenStorage.writeToken('test-jwt-token');
+
+      final service = serviceReturning(
+        (_) => jsonResponse(
+          {'message': 'Current password is incorrect'},
+          400,
+        ),
+      );
+
+      await expectLater(
+        service.requestEmailChange(
+          newEmail: 'new@example.com',
+          currentPassword: 'wrongpass',
+        ),
+        throwsMessage('Current password is incorrect'),
+      );
+    });
   });
 }
