@@ -35,6 +35,11 @@ abstract class ApiService {
   );
   Future<Map<String, dynamic>> login(String email, String password);
 
+  Future<void> requestEmailChange({
+    required String newEmail,
+    required String currentPassword,
+  });
+
   Future<void> forgotPassword(String email);
   Future<void> resetPassword({
     required String email,

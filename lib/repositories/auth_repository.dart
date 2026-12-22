@@ -9,6 +9,11 @@ abstract class AuthRepository {
 
   Future<Map<String, dynamic>> register(String name, String email, String password);
   Future<Map<String, dynamic>> login(String email, String password);
+
+  Future<void> requestEmailChange({
+      required String newEmail,
+      required String currentPassword,
+    });
   Future<void> saveSessionFromDeepLink({
     required String token,
     required String name,
@@ -35,6 +40,16 @@ class _AuthRepositoryImpl implements AuthRepository {
   @override
   Future<Map<String, dynamic>> login(String email, String password) =>
       _api.login(email, password);
+
+  @override
+  Future<void> requestEmailChange({
+    required String newEmail,
+    required String currentPassword,
+  }) =>
+      _api.requestEmailChange(
+        newEmail: newEmail,
+        currentPassword: currentPassword,
+      );
 
   @override
   Future<void> forgotPassword(String email) => _api.forgotPassword(email);
