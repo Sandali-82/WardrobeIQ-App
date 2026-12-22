@@ -1,4 +1,3 @@
-
 # WardrobeIQ
 
 <p align="center">
@@ -15,93 +14,183 @@
   <img src="https://github.com/Sandali-82/WardrobeIQ-App/actions/workflows/ci.yml/badge.svg" alt="CI">
 </p>
 
+---
 
 ## Overview
 
-WardrobeIQ is the Flutter client for the WardrobeIQ platform. It lets users build a digital wardrobe, get their face shape, body shape, and skin undertone analyzed, and receive AI-generated, occasion-based outfit suggestions and personalized styling guidance.
+WardrobeIQ is a Flutter-based mobile application that helps users organize their clothing, manage outfits, and receive personalized styling recommendations.
+
+The application connects to the WardrobeIQ backend API to provide profile analysis, AI-powered styling guidance, and occasion-based outfit suggestions.
+
+Users can build a digital wardrobe, plan outfits using a calendar, track what they wear, and receive optional reminders for planned outfits.
 
 ## Try It
 
-The app connects to a hosted backend, so you can run it without setting up your own server. Log in using the demo account, which is already confirmed and populated with sample data:
+You can explore WardrobeIQ using the hosted backend without setting up your own server.
 
-|          |                             |
-| -------- | --------------------------- |
-| Email    | `wardrobeiq.demo@gmail.com` |
-| Password | `Wardrobeiq.demo@2026`      |
+The following demo account is already confirmed and populated with sample data.
+
+| | |
+|---|---|
+| **Email** | `wardrobeiq.demo@gmail.com` |
+| **Password** | `Wardrobeiq.demo@2026` |
 
 **Please do not change the demo account's password.**
 
-> The backend runs on a free hosting tier. After a period of inactivity, the server goes to sleep, so the first request (for example, the first login) can take up to a minute. Later requests are fast.
->
-> Confirmation and password reset emails open a page on the free `onrender.com` domain, which some browsers may flag with a safety warning. This does not affect the app itself, and the demo account does not require email confirmation.
+> **Note:** The backend runs on a free hosting tier. After a period of inactivity, the server may go to sleep. The first request, such as login, can take up to a minute while the server wakes up.
+
+> Confirmation and password reset emails open pages on the free `onrender.com` domain. Some browsers may display a safety warning for this domain. The demo account does not require email confirmation.
 
 ## Features
 
-- 🔐 Secure login/signup (JWT-based, connected to the WardrobeIQ API) with email confirmation and deep-link auto-login.
-- 🔑 Forgot password flow: a reset link is sent by email and opens the app on the reset screen.
-- 👁️ Show/hide toggle on every password field.
-- 👕 Add and delete wardrobe items (with photo upload), build outfits, and log what you wear on an outfit calendar.
-- 🔔 Optional outfit reminders for planned calendar entries, with customizable reminder times in Settings.
-- 📐 Face shape and body shape analysis based on user measurements.
-- 🎨 Skin undertone detection from a photo using Gemini Vision (via backend).
-- 🧠 Occasion-based AI outfit suggestions tailored to the user's wardrobe and profile.
-- 💡 Personalized styling guide covering necklines, hairstyles, sleeves, silhouettes, colors, and items to avoid.
+### Authentication and Account Management
+- User registration and login.
+- Email confirmation with deep-link handling and automatic login.
+- Forgot-password and password-reset flows.
+- Password visibility toggle on password fields.
+- Session token handling.
 
-## Tech Stack
+### Digital Wardrobe
+- Add and delete clothing items.
+- Upload clothing photos.
+- Organize clothing items for outfit creation.
+- Manage wardrobe items through the mobile interface.
 
-- **Framework:** Flutter
-- **Backend:** [WardrobeIQ API](https://github.com/Sandali-82/WardrobeIQ-API) (ASP.NET Core + MongoDB + Gemini API)
-- **Image Hosting:** Cloudinary (direct unsigned upload from the device)
-- **CI:** GitHub Actions (`flutter analyze` and `flutter test` on every push and pull request)
-- **Main Packages:** `http`, `shared_preferences`, `table_calendar`, `image_picker`, `flutter_local_notifications`, `timezone`, `app_links`
+### Outfit Management
+- Build outfits using wardrobe items.
+- Manage saved outfits.
+- Plan outfits using the calendar.
+- Record worn outfits and track outfit history.
+
+### Calendar and Reminders
+- View planned outfits and worn logs using a calendar.
+- Schedule optional reminders for planned outfits.
+- Customize reminder times through Settings.
+
+### Personal Style Analysis
+- Face shape classification.
+- Body shape classification using measurements.
+- Skin undertone analysis using Gemini Vision through the backend API.
+
+### AI-Powered Styling
+- Occasion-based outfit suggestions.
+- Personalized styling guidance.
+- Recommendations based on profile information.
+
+## Technology Stack
+
+| Area | Technologies |
+|---|---|
+| Mobile application | Flutter, Dart |
+| Backend API | ASP.NET Core |
+| Database | MongoDB |
+| AI integration | Gemini API |
+| Image storage | Cloudinary |
+| API communication | HTTP |
+| State and local preferences | Shared Preferences |
+| Calendar | Table Calendar |
+| Image selection | Image Picker |
+| Deep links | App Links |
+| Local notifications | Flutter Local Notifications, Timezone |
+| CI/CD | GitHub Actions |
+| Testing | Flutter Test, Mocktail, HTTP Mock Client |
+
+## Secure Image Uploads
+
+WardrobeIQ uses a backend-authorized Cloudinary upload flow.
+
+1. The Flutter application requests an upload signature from the WardrobeIQ API.
+2. The backend generates the upload authorization.
+3. The application uploads the image directly to Cloudinary using the generated signature.
+4. The application validates the upload response, including the authorized public ID and secure image URL.
+
+Additional client-side checks include:
+
+- Image file existence and non-empty content.
+- A 10 MB client-side file size limit.
+- Supported image formats: JPG, JPEG, PNG, and WebP.
+- HTTPS validation for the upload and delivery URLs.
+
+The Cloudinary API secret is not stored in the Flutter application.
 
 ## Getting Started
 
 ### Prerequisites
 
-- Flutter SDK (Dart SDK ^3.13.3)
-- An Android device or emulator
+- Flutter SDK (stable channel).
+- Dart SDK `^3.13.3`.
+- Android Studio or another compatible Flutter development environment.
+- Android emulator or physical Android device.
+- Git.
 
-### Setup
-
-1. Clone the repository:
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/Sandali-82/WardrobeIQ-App.git
 cd WardrobeIQ-App
 ```
 
-2. Install dependencies:
+### 2. Install Dependencies
 
 ```bash
 flutter pub get
 ```
 
-3. Configure the backend URL if needed.
+### 3. Configure the Backend URL
 
-The `baseUrl` constant is defined in `lib/services/http_api_service.dart`:
+The application communicates with the WardrobeIQ backend through the API service.
 
-```dart
-static const String baseUrl = 'https://<your-backend-ip-or-domain>:<port>';
+The API base URL is configured in:
+
+```text
+lib/services/http_api_service.dart
 ```
 
-The repository is already configured to use the hosted API at `https://wardrobeiq-api.onrender.com`, so you can skip this step.
+The repository is already configured to use the hosted WardrobeIQ API:
 
-To use your own [WardrobeIQ API](https://github.com/Sandali-82/WardrobeIQ-API) during local development, use your machine's local network IP (not `localhost`), so the app can reach it from a physical device or emulator on the same network.
+```text
+https://wardrobeiq-api.onrender.com
+```
 
-4. Run the application:
+If you want to use a locally running backend, update the base URL to the appropriate address.
+
+For an Android emulator, use the emulator-accessible host address rather than `localhost`. For a physical device, use your computer's local network IP address and ensure both devices can communicate.
+
+### 4. Run the Application
 
 ```bash
 flutter run
 ```
 
-### Release Build Notes (Android)
+## Deep Links
 
-A release build behaves differently from a debug build, so a few things are configured explicitly:
+WardrobeIQ uses application deep links to handle email confirmation and password reset flows.
 
-- `INTERNET` and `POST_NOTIFICATIONS` permissions are declared in the main `AndroidManifest.xml`.
-- Scheduled notification receivers are declared in the manifest, so reminders are delivered after the app is closed.
-- R8 shrinking is enabled for release, and `android/app/proguard-rules.pro` keeps the classes required by `flutter_local_notifications`. Without these rules, scheduling a reminder crashes in release builds.
+### Email Confirmation
+
+```text
+wardrobeiq://login-success?token=...&name=...&email=...
+```
+
+After successful confirmation, the application handles the deep link and completes the login flow.
+
+### Password Reset
+
+```text
+wardrobeiq://reset-password?email=...&token=...
+```
+
+The application opens the password reset screen using the information provided by the link.
+
+## Android Release Notes
+
+The Android application includes configuration for:
+
+- Internet access.
+- Notification permissions.
+- Scheduled local notifications.
+- Notification receivers.
+- Release-build optimizations and required ProGuard keep rules for notification functionality.
 
 To run a release build:
 
@@ -109,16 +198,85 @@ To run a release build:
 flutter run --release
 ```
 
-## Deep Links
+To generate an Android APK:
 
-The app registers the `wardrobeiq://` scheme. The backend emails an HTTPS link that opens a small page, which then redirects to the app.
+```bash
+flutter build apk --release
+```
 
-| Deep Link                                           | Action                                                         |
-| --------------------------------------------------- | -------------------------------------------------------------- |
-| `wardrobeiq://login-success?token=…&name=…&email=…` | After email confirmation, stores the session and opens Home.   |
-| `wardrobeiq://reset-password?email=…&token=…`       | Opens the reset password screen from the password reset email. |
+## Project Structure
+
+```text
+lib/
+├── app_theme.dart
+├── main.dart
+├── models/
+│   ├── clothing_item.dart
+│   ├── cloudinary_upload_signature.dart
+│   ├── outfit.dart
+│   └── worn_log.dart
+├── repositories/
+│   ├── auth_repository.dart
+│   ├── clothing_repository.dart
+│   ├── outfit_repository.dart
+│   ├── profile_repository.dart
+│   ├── suggestion_repository.dart
+│   └── worn_log_repository.dart
+├── screens/
+│   ├── body_shape_screen.dart
+│   ├── calendar_screen.dart
+│   ├── face_shape_screen.dart
+│   ├── forgot_password_screen.dart
+│   ├── home_screen.dart
+│   ├── login_screen.dart
+│   ├── outfits_screen.dart
+│   ├── outfit_builder_screen.dart
+│   ├── outfit_picker_sheet.dart
+│   ├── profile_edit_screen.dart
+│   ├── profile_screen.dart
+│   ├── register_screen.dart
+│   ├── reset_password_screen.dart
+│   ├── startup_router.dart
+│   ├── styling_guide_screen.dart
+│   ├── suggestion_screen.dart
+│   ├── undertone_screen.dart
+│   └── wardrobe_screen.dart
+├── services/
+│   ├── api_service.dart
+│   ├── cloudinary_service.dart
+│   ├── deep_link_service.dart
+│   ├── http_api_service.dart
+│   ├── image_uploader.dart
+│   ├── notification_service.dart
+│   ├── photo_picker.dart
+│   ├── reminder_service.dart
+│   └── token_storage.dart
+└── widgets/
+    └── password_field.dart
+
+test/
+├── helpers/
+├── models/
+├── screens/
+├── services/
+├── widgets/
+└── widget_test.dart
+```
 
 ## Testing
+
+The application includes automated unit and widget tests.
+
+### Test Results
+
+| Metric | Result |
+|---|---:|
+| Automated tests passed | 270 |
+| Line coverage | 88.6% |
+
+All 270 tests passed in the local test run.
+
+### Run Tests
 
 Run the complete test suite:
 
@@ -126,48 +284,83 @@ Run the complete test suite:
 flutter test
 ```
 
-The project has **255 automated unit and widget tests**, and all of them pass. They run without a device, emulator, or network connection.
-
-To generate test coverage:
+Generate a coverage report:
 
 ```bash
 flutter test --coverage
 ```
 
-This generates `coverage/lcov.info`, which an editor extension such as Coverage Gutters can display line by line.
+The coverage output is generated at:
 
-### How the Code Is Structured for Testing
-
-- Screens never call the API directly. They communicate through repositories (`ClothingRepository`, `OutfitRepository`, `WornLogRepository`, `SuggestionRepository`, `ProfileRepository`, `AuthRepository`). Each repository has a static `instance`, allowing tests to replace it with a mock.
-
-```dart
-ClothingRepository.instance = MockClothingRepository();
+```text
+coverage/lcov.info
 ```
 
-- Repositories delegate to the abstract `ApiService`, implemented by `HttpApiService`. The HTTP client is injected, allowing real request and error-handling logic to be tested with a fake client.
-- Platform-dependent code sits behind thin wrappers (`PhotoPicker`, `ImageUploader`, `ReminderService`), allowing screens that use the camera, uploads, or notifications to be tested.
-- **Testing tools:** `flutter_test`, `mocktail`, and `MockClient` from the `http` package.
+### Testing Approach
 
-### What Is Covered
+The application uses a repository-based architecture to separate UI components from API communication.
 
-- **Widget tests for every screen:** Loading, empty, error, and success states, form validation, confirmation dialogs, navigation, and home tabs. This includes forgot password, reset password, and the reusable password field with its show/hide toggle.
-- **Model tests:** `fromJson` parsing, including defaults for missing fields and UTC-to-local date conversion.
-- **Service tests:**
-  - `HttpApiService`: Session storage, request bodies and headers for every endpoint, backend error messages, timeouts, and connection errors.
-  - `CloudinaryService`: Multipart upload requests and error handling.
-  - `NotificationService`: Reminder ID logic, scheduling rules (reminders turned off, past dates, custom times, saved Settings preferences), and cancellation.
-  - `DeepLinkService`: Password reset link parsing, including missing, empty, and unrelated parameters.
+- Screens interact with repositories instead of directly calling HTTP endpoints.
+- Repositories delegate API operations through the abstract `ApiService`.
+- `HttpApiService` handles actual HTTP communication.
+- HTTP clients can be injected to support isolated testing.
+- Replaceable repository instances allow tests to use mock implementations.
+- Platform-dependent functionality is separated through services and wrappers.
 
-### Manually Tested on a Physical Android Device (Release Build)
+### Test Coverage Areas
 
-The following features depend on actual device functionality and are not covered by automated tests:
+The automated test suite includes:
 
-- Camera and gallery picker, including real Cloudinary uploads.
-- Reminder notifications firing at the selected time.
-- Email confirmation links opening the app and logging the user in.
-- Password reset links opening the reset screen and rejecting previously used links.
-- Undertone analysis, outfit suggestions, and styling guide using the hosted backend.
+- Widget tests for application screens.
+- Model parsing, defaults, and data conversion.
+- HTTP API service behavior.
+- Cloudinary upload handling.
+- Deep-link handling.
+- Notification scheduling and behavior.
+- Password field behavior.
 
+### Manual Device Testing
+
+The application has also been manually tested using an Android release build, including:
+
+- Camera and gallery image selection.
+- Cloudinary image uploads.
+- Local notification reminders.
+- Email confirmation deep-link handling.
+- Password reset deep-link handling.
+- Password reset token reuse rejection.
+- Skin undertone analysis.
+- Occasion-based outfit suggestions.
+- Styling guide functionality.
+
+## Continuous Integration
+
+WardrobeIQ uses GitHub Actions to automatically analyze and test the Flutter application.
+
+**Workflow:** `.github/workflows/ci.yml`
+
+The workflow runs on:
+
+- Pushes to `main`.
+- Pull requests targeting `main`.
+
+### CI Pipeline
+
+| Step | Description |
+|---|---|
+| Checkout | Retrieves the repository |
+| Flutter setup | Installs Flutter `3.47.4` stable |
+| Dependencies | Runs `flutter pub get` |
+| Static analysis | Runs `flutter analyze --no-fatal-infos` |
+| Automated tests | Runs `flutter test --coverage` |
+| Coverage report | Generates an HTML report using LCOV |
+| Artifact upload | Uploads the HTML coverage report |
+
+The generated coverage report is available as a GitHub Actions artifact named:
+
+```text
+coverage-report
+```
 ## Screenshots
 
 ### Authentication
@@ -202,14 +395,13 @@ The following features depend on actual device functionality and are not covered
 | <img src="docs/screenshots/My_outfit_selected.jpeg" width="180"> | <img src="docs/screenshots/Outfit_calendar.jpeg" width="180"> |
 
 
+## Related Repository
 
-## Related Repositories
-
-- ⚙️ **Backend API (.NET):** [WardrobeIQ-API](https://github.com/Sandali-82/WardrobeIQ-API)
+**Backend API:** [WardrobeIQ-API](https://github.com/Sandali-82/WardrobeIQ-API)
 
 ## License
 
-MIT License
+This project is licensed under the MIT License.
 
 Copyright (c) 2026 Sandali Kodippili
 
